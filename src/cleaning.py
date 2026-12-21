@@ -87,6 +87,17 @@ class CleaningSession:
         info.setdefault("columns_after", len(self.working.columns))
 
         # Handlers return the (possibly new) dataframe under info["dataframe"];
+
+    # ------------------------------------------------------------------ #
+    # History
+    # ------------------------------------------------------------------ #
+    def applied_operations(self) -> List[dict]:
+        """Return the list of applied operation info dicts."""
+        return list(self.history)
+
+    def operations_summary(self) -> List[str]:
+        """Return human-readable descriptions of applied operations."""
+        return [h.get("message", h.get("operation", "?")) for h in self.history]
         # reassign the working copy so the session tracks it.
         self.working = info.get("dataframe", self.working)
 

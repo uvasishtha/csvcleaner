@@ -99,6 +99,23 @@ class CleaningSession:
         """Return human-readable descriptions of applied operations."""
         return [h.get("message", h.get("operation", "?")) for h in self.history]
         # reassign the working copy so the session tracks it.
+
+# --------------------------------------------------------------------------- #
+# Individual operation handlers
+# Each receives (df, **params) and returns an info dict. The df is mutated in
+# place; info["dataframe"] holds the same object so the session keeps working
+# on it.
+# --------------------------------------------------------------------------- #
+
+def _remove_duplicates(df: pd.DataFrame, **params) -> dict:
+    removed = int(df.duplicated(keep="first").sum())
+    df = df.drop_duplicates(keep="first").reset_index(drop=True)
+    return {
+        "success": True,
+        "message": f"Removed {removed} duplicate row(s).",
+        "removed_count": removed,
+        "dataframe": df,
+    }
         self.working = info.get("dataframe", self.working)
 
         self.history.append(info)

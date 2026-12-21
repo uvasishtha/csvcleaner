@@ -67,6 +67,27 @@ def load_csv(file_content: bytes, filename: str) -> Tuple[pd.DataFrame, dict]:
             text = file_content.decode("latin-1")
             metadata["warnings"].append(
                 "File was not valid UTF-8; decoded using latin-1."
+
+
+def _make_unique(columns: List[str]) -> List[str]:
+    """Ensure column names are unique by appending suffixes to duplicates."""
+    seen: dict = {}
+    unique: List[str] = []
+    for col in columns:
+        if col in seen:
+            seen[col] += 1
+            unique.append(f"{col}_{seen[col]}")
+        else:
+            seen[col] = 0
+            unique.append(col)
+    return unique
+
+
+def infer_file_type(filename: str) -> str:
+    """Return a human-readable description based on the file extension."""
+    if filename.lower().endswith(".csv"):
+        return "CSV"
+    return "Text"
             )
         except Exception as exc:  # pragma: no cover - defensive
             raise ValueError(f"Unable to decode file contents: {exc}") from exc

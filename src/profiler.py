@@ -28,6 +28,23 @@ def overview_metrics(df: pd.DataFrame) -> Dict[str, Any]:
     # known missing strings to NaN, we count nulls directly.
     total_missing = int(df.isna().sum().sum())
 
+    duplicate_rows = int(df.duplicated(keep=False).sum())
+    complete_rows = int(df.dropna().shape[0])
+
+    try:
+        memory_usage = int(df.memory_usage(deep=True).sum())
+    except Exception:
+        memory_usage = 0
+
+    return {
+        "total_rows": total_rows,
+        "total_columns": total_columns,
+        "total_missing": total_missing,
+        "duplicate_rows": duplicate_rows,
+        "complete_rows": complete_rows,
+        "memory_usage": memory_usage,
+    }
+
 
 def format_memory(bytes_value: int) -> str:
     """Format a byte count into a human-readable string."""
@@ -103,20 +120,3 @@ def _detect_series_type(series: pd.Series) -> str:
 def preview_rows(df: pd.DataFrame, n: int = 10) -> pd.DataFrame:
     """Return the first ``n`` rows of the dataframe for previewing."""
     return df.head(n)
-
-    duplicate_rows = int(df.duplicated(keep=False).sum())
-    complete_rows = int(df.dropna().shape[0])
-
-    try:
-        memory_usage = int(df.memory_usage(deep=True).sum())
-    except Exception:
-        memory_usage = 0
-
-    return {
-        "total_rows": total_rows,
-        "total_columns": total_columns,
-        "total_missing": total_missing,
-        "duplicate_rows": duplicate_rows,
-        "complete_rows": complete_rows,
-        "memory_usage": memory_usage,
-    }

@@ -29,6 +29,19 @@ class CleaningSession:
         self.history = []
 
     def snapshot(self) -> pd.DataFrame:
+        """Return a copy of the current working dataframe."""
+        return self.working.copy()
+
+    # ------------------------------------------------------------------ #
+    # History
+    # ------------------------------------------------------------------ #
+    def applied_operations(self) -> List[dict]:
+        """Return the list of applied operation info dicts."""
+        return list(self.history)
+
+    def operations_summary(self) -> List[str]:
+        """Return human-readable descriptions of applied operations."""
+        return [h.get("message", h.get("operation", "?")) for h in self.history]
 
     # ------------------------------------------------------------------ #
     # Operation registry
@@ -87,19 +100,11 @@ class CleaningSession:
         info.setdefault("columns_after", len(self.working.columns))
 
         # Handlers return the (possibly new) dataframe under info["dataframe"];
-
-    # ------------------------------------------------------------------ #
-    # History
-    # ------------------------------------------------------------------ #
-    def applied_operations(self) -> List[dict]:
-        """Return the list of applied operation info dicts."""
-        return list(self.history)
-
-    def operations_summary(self) -> List[str]:
-        """Return human-readable descriptions of applied operations."""
-        return [h.get("message", h.get("operation", "?")) for h in self.history]
         # reassign the working copy so the session tracks it.
+        self.working = info.get("dataframe", self.working)
 
+        self.history.append(info)
+        return info
 # --------------------------------------------------------------------------- #
 # Individual operation handlers
 # Each receives (df, **params) and returns an info dict. The df is mutated in
@@ -116,12 +121,7 @@ def _remove_duplicates(df: pd.DataFrame, **params) -> dict:
         "removed_count": removed,
         "dataframe": df,
     }
-        self.working = info.get("dataframe", self.working)
 
-        self.history.append(info)
-        return info
-        """Return a copy of the current working dataframe."""
-        return self.working.copy()
 
 def _drop_columns_missing(df: pd.DataFrame, threshold: float = 50.0, **params) -> dict:
     """Drop columns whose missing percentage exceeds ``threshold``."""
@@ -155,6 +155,7 @@ def _remove_rows_missing(df: pd.DataFrame, **params) -> dict:
         "removed_count": removed,
         "dataframe": df,
     }
+
 
 def _fill_numeric(df: pd.DataFrame, method: str = "mean", **params) -> dict:
     """Fill missing numeric values with mean or median."""
@@ -222,6 +223,9 @@ def _fill_categorical_mode(df: pd.DataFrame, **params) -> dict:
         "filled_count": filled_total,
         "columns_filled": [d[0] for d in details],
         "fill_values": {d[0]: d[1] for d in details},
+        "dataframe": df,
+    }
+
 
 def _fill_custom(df: pd.DataFrame, value: str = "", **params) -> dict:
     """Fill all missing values with a custom (string) value."""
@@ -284,6 +288,7 @@ def _convert_column(df: pd.DataFrame, column: str, to_type: str, **params) -> di
         "dataframe": df,
     }
 
+
 def _convert_columns(df: pd.DataFrame, columns: Optional[List[str]] = None,
                      to_type: str = "numeric", **params) -> dict:
     """Convert multiple columns to a target type."""
@@ -306,8 +311,6 @@ def _convert_columns(df: pd.DataFrame, columns: Optional[List[str]] = None,
         "to_type": to_type,
         "dataframe": df,
     }
-
-
 # --------------------------------------------------------------------------- #
 # Operation name -> handler mapping
 # --------------------------------------------------------------------------- #
@@ -335,5 +338,3 @@ def preview_impact(session: CleaningSession, operation: str,
     temp = CleaningSession(session.working.copy())
     info = temp.apply(operation, params)
     return info
-        "dataframe": df,
-    }

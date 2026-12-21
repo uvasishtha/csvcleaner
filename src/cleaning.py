@@ -122,3 +122,36 @@ def _remove_duplicates(df: pd.DataFrame, **params) -> dict:
         return info
         """Return a copy of the current working dataframe."""
         return self.working.copy()
+
+def _drop_columns_missing(df: pd.DataFrame, threshold: float = 50.0, **params) -> dict:
+    """Drop columns whose missing percentage exceeds ``threshold``."""
+    missing_pct = df.isna().mean() * 100
+    to_drop = list(missing_pct[missing_pct > threshold].index)
+    dropped_names = list(to_drop)
+    if to_drop:
+        df = df.drop(columns=to_drop)
+    return {
+        "success": True,
+        "message": (
+            f"Dropped {len(dropped)} column(s) with >{threshold:.0f}% missing: "
+            + ", ".join(dropped_names)
+            if dropped_names
+            else f"No columns had >{threshold:.0f}% missing values."
+        ),
+        "removed_count": len(dropped_names),
+        "dropped_columns": dropped_names,
+        "dataframe": df,
+    }
+
+
+def _remove_rows_missing(df: pd.DataFrame, **params) -> dict:
+    """Drop any row containing at least one missing value."""
+    before = len(df)
+    df = df.dropna().reset_index(drop=True)
+    removed = before - len(df)
+    return {
+        "success": True,
+        "message": f"Removed {removed} row(s) containing missing value(s).",
+        "removed_count": removed,
+        "dataframe": df,
+    }

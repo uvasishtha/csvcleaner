@@ -29,5 +29,68 @@ class CleaningSession:
         self.history = []
 
     def snapshot(self) -> pd.DataFrame:
+
+    # ------------------------------------------------------------------ #
+    # Operation registry
+    # ------------------------------------------------------------------ #
+    def apply(self, operation: str, params: Optional[dict] = None) -> dict:
+        """Apply a named cleaning operation to the working copy.
+
+        Parameters
+        ----------
+        operation : str
+            One of the supported operation names.
+        params : dict, optional
+            Operation-specific parameters.
+
+        Returns
+        -------
+        dict
+            Info about the operation: name, rows_before, rows_after,
+            columns_before, columns_after, removed_count, message, success.
+        """
+        params = params or {}
+        rows_before = len(self.working)
+        cols_before = len(self.working.columns)
+
+        handler = _OPERATIONS.get(operation)
+        if handler is None:
+            return {
+                "operation": operation,
+                "success": False,
+                "message": f"Unknown operation: {operation}",
+                "rows_before": rows_before,
+                "rows_after": rows_before,
+                "columns_before": cols_before,
+                "columns_after": cols_before,
+            }
+
+        try:
+            info = handler(self.working, **params)
+        except Exception as exc:  # pragma: no cover - defensive
+            return {
+                "operation": operation,
+                "success": False,
+                "message": f"Operation failed: {exc}",
+                "rows_before": rows_before,
+                "rows_after": len(self.working),
+                "columns_before": cols_before,
+                "columns_after": len(self.working.columns),
+            }
+
+        # Normalize info keys
+        info.setdefault("operation", operation)
+        info.setdefault("success", True)
+        info.setdefault("rows_before", rows_before)
+        info.setdefault("rows_after", len(self.working))
+        info.setdefault("columns_before", cols_before)
+        info.setdefault("columns_after", len(self.working.columns))
+
+        # Handlers return the (possibly new) dataframe under info["dataframe"];
+        # reassign the working copy so the session tracks it.
+        self.working = info.get("dataframe", self.working)
+
+        self.history.append(info)
+        return info
         """Return a copy of the current working dataframe."""
         return self.working.copy()

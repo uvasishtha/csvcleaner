@@ -6,6 +6,8 @@ A free, browser-based data quality application. Upload a CSV and instantly recei
 
 > Find the problems in your data before they become problems in your analysis.
 
+**Live demo:** https://csvcleanergit-fwvnvdeqxzpwgpbjygsvx2.streamlit.app/
+
 ## Product principle
 
 No login, no signup, no API keys, no database, and no paid services. Anyone can open the application and use it immediately. All processing happens in memory in your browser session — nothing is saved to a server and nothing is sent to external services.

@@ -1,4 +1,4 @@
-# CSV Clinic 🩺
+# CSV Clinic 
 
 **Interactive Data Quality & Cleaning Tool**
 
